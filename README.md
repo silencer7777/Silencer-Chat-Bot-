@@ -3,8 +3,8 @@
 A realistic, helpful AI chatbot by Brett Cope (Silencer).
 
 Phase 1: text chatbot — type, it replies.
-Phase 2: voice in / voice out.
-Phase 3: realistic avatar face.
+Phase 2: voice in / voice out — male, with a calm, deep voice.
+Phase 3: realistic avatar face — male.
 
 ## Setup
 
