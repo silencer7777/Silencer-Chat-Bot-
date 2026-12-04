@@ -1,12 +1,13 @@
-"""Silencer Chat Bot — Phase 1, terminal version (Gemini, free tier).
+"""Silencer Chat Bot — Phase 1, terminal version (Gemini, free tier, REST).
 
-Run: python chatbot.py
+Uses the native Gemini endpoint with x-goog-api-key, not Bearer auth,
+so the new AQ. auth keys work.
+Run: python3 chatbot.py
 Type a message, press Enter. Type quit to stop.
-Your Gemini API key comes from the .env file, never from the code.
 """
 import os
+import requests
 from dotenv import load_dotenv
-from google import genai
 
 load_dotenv()
 
@@ -17,11 +18,11 @@ SYSTEM_PROMPT = (
     "Be direct, warm, and honest. Keep answers short unless the user asks for detail."
 )
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODEL = "gemini-2.5-flash"
+API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+MODEL = "gemini-2.5-flash-lite"
+URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
 
-# Gemini chat history: list of {"role": "user"/"model", "parts": [...]}
-history = []
+history = []  # list of {"role": "user"/"model", "parts": [{"text": ...}]}
 
 print("Silencer Chat Bot — type 'quit' to stop.\n")
 
@@ -35,11 +36,27 @@ while True:
 
     history.append({"role": "user", "parts": [{"text": user}]})
 
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=history,
-        config={"system_instruction": SYSTEM_PROMPT},
+    resp = requests.post(
+        URL,
+        headers={"x-goog-api-key": API_KEY, "Content-Type": "application/json"},
+        json={
+            "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": history,
+        },
+        timeout=60,
     )
-    reply = response.text
+    if resp.status_code != 200:
+        print(f"Bot: Sorry, Gemini said {resp.status_code}: {resp.text[:300]}")
+        history.pop()  # drop the failed user turn so we can retry
+        continue
+
+    data = resp.json()
+    try:
+        reply = data["candidates"][0]["content"]["parts"][0]["text"]
+    except (KeyError, IndexError):
+        print(f"Bot: Sorry, got a weird reply: {data}")
+        history.pop()
+        continue
+
     history.append({"role": "model", "parts": [{"text": reply}]})
     print(f"Bot: {reply}\n")
