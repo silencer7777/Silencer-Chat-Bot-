@@ -8,8 +8,7 @@ Phase 3: realistic avatar face — male.
 
 ## Setup
 
-1. Get an API key from OpenAI (platform.openai.com) or Google Gemini.
-   This starter uses OpenAI by default.
+1. Get a free API key from Google AI Studio (aistudio.google.com) — Get API key, Create API key. Free tier.
 2. Copy `.env.example` to `.env` and put your key in it:
    ```
    cp .env.example .env
