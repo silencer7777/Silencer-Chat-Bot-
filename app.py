@@ -1,11 +1,8 @@
-"""Silencer Chat Bot — Phase 1, web version (Streamlit, Gemini free tier).
-
-Run: streamlit run app.py
-"""
+"""Silencer Chat Bot — Phase 1, web version (Streamlit, Gemini free tier, REST)."""
 import os
+import requests
 import streamlit as st
 from dotenv import load_dotenv
-from google import genai
 
 load_dotenv()
 
@@ -15,12 +12,12 @@ SYSTEM_PROMPT = (
     "You speak in a calm, deep, steady voice. "
     "Be direct, warm, and honest. Keep answers short unless the user asks for detail."
 )
-MODEL = "gemini-2.5-flash"
+MODEL = "gemini-2.5-flash-lite"
+URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 
 st.set_page_config(page_title="Silencer Chat Bot")
 st.title("Silencer Chat Bot")
-
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -35,12 +32,21 @@ if prompt := st.chat_input("Talk to Silencer..."):
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=st.session_state.history,
-        config={"system_instruction": SYSTEM_PROMPT},
+    resp = requests.post(
+        URL,
+        headers={"x-goog-api-key": API_KEY, "Content-Type": "application/json"},
+        json={
+            "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": st.session_state.history,
+        },
+        timeout=60,
     )
-    reply = response.text
-    st.session_state.history.append({"role": "model", "parts": [{"text": reply}]})
+    if resp.status_code != 200:
+        reply = f"Sorry, Gemini said {resp.status_code}: {resp.text[:300]}"
+        st.session_state.history.pop()
+    else:
+        data = resp.json()
+        reply = data["candidates"][0]["content"]["parts"][0]["text"]
+        st.session_state.history.append({"role": "model", "parts": [{"text": reply}]})
     with st.chat_message("assistant"):
         st.markdown(reply)
