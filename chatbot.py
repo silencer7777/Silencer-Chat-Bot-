@@ -1,12 +1,12 @@
-"""Silencer Chat Bot — Phase 1, terminal version.
+"""Silencer Chat Bot — Phase 1, terminal version (Gemini, free tier).
 
 Run: python chatbot.py
 Type a message, press Enter. Type quit to stop.
-Your OpenAI API key comes from the .env file, never from the code.
+Your Gemini API key comes from the .env file, never from the code.
 """
 import os
 from dotenv import load_dotenv
-from openai import OpenAI
+from google import genai
 
 load_dotenv()
 
@@ -17,9 +17,11 @@ SYSTEM_PROMPT = (
     "Be direct, warm, and honest. Keep answers short unless the user asks for detail."
 )
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+MODEL = "gemini-2.5-flash"
 
-messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+# Gemini chat history: list of {"role": "user"/"model", "parts": [...]}
+history = []
 
 print("Silencer Chat Bot — type 'quit' to stop.\n")
 
@@ -31,12 +33,13 @@ while True:
     if not user:
         continue
 
-    messages.append({"role": "user", "content": user})
+    history.append({"role": "user", "parts": [{"text": user}]})
 
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=messages,
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=history,
+        config={"system_instruction": SYSTEM_PROMPT},
     )
-    reply = response.choices[0].message.content
-    messages.append({"role": "assistant", "content": reply})
+    reply = response.text
+    history.append({"role": "model", "parts": [{"text": reply}]})
     print(f"Bot: {reply}\n")
