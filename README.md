@@ -37,3 +37,14 @@ Opens a chat page in your browser.
 
 Edit the `SYSTEM_PROMPT` in `chatbot.py` / `app.py`. Change that one line
 and you change the whole bot.
+
+## C++
+
+The bot can now write, explain, and debug C++ code. Try it with:
+`Write a C++ program that prints hello`
+
+Example included: `hello.cpp`
+```bash
+g++ -std=c++17 -o hello hello.cpp
+./hello
+```
